@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labo virtuel : le chambreur</title>
+<meta name="claude:search" content="Labo virtuel de mécanique des fluides autour du chambreur d'un pasteurisateur. On choisit un fluide réel ou réglable, le diamètre et la vitesse, ou une fiche procédé, et l'on voit en coupe la ligne de marqueurs, le profil de vitesse et le nombre de Reynolds. Montre pourquoi un écoulement laminaire sous-pasteurise le centre du tube.">
+<style>
+/* VOICE: a clear lab instrument for first-year biology students, calm and exact.
+   IDEA: a dairy holding tube: the stainless coil outside, a technical cut-away of one portion inside.
+   PICTURE: a shaded stainless serpentine with labelled inlet/outlet arrows, then the section drawing where markers bend or scatter.
+   COLOUR and TYPE: white bench, cobalt title strip, the product's own colour in the tube, green/amber/red for the regimes. Space Grotesk + Inter.
+   LAYOUT: title strip; coil + fluid/process menus; section view + Re readout; tube settings + holding-time verdict. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#10131c,#e8ebf5);--mute:light-dark(#555c70,#a2a9bd);
+--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d5dbef,#263056);--cob:#1240e0;--cobt:light-dark(#1240e0,#7d9bff);--lam:#1f9d6b;--tra:#c98f00;--tur:#d23b3b;--fluid:#f5f2ea}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+header{background:var(--cob);color:#fff;padding:12px max(4vw,16px)}
+header h1{margin:0;font-size:clamp(24px,3.4vw,38px);line-height:1.05;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.9;max-width:80ch}
+main{max-width:1240px;margin:0 auto;padding:14px max(4vw,16px) 32px;display:grid;gap:14px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.rh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.rh .reg{align-self:center}
+.formula{font-family:"Space Grotesk",Inter,sans-serif;font-size:20px;white-space:nowrap;font-weight:600;color:var(--cobt)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid var(--cob)}
+.tabs button{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;background:var(--bg);color:var(--ink);font:15px Inter,system-ui,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
+.tabp{padding:12px 2px 0;font-size:15px}
+.tabp dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0 0 8px}
+.tabp dt{color:var(--mute)}.tabp dd{margin:0;font-weight:600}
+.tabp button{margin-top:10px;min-height:44px;padding:6px 14px;border:1px solid var(--cob);border-radius:4px;background:var(--bg);color:var(--cobt);font:15px Inter,system-ui,sans-serif;cursor:pointer}
+.cmp{border-collapse:collapse;font-size:15px}.cmp th{font-weight:400;color:var(--mute);text-align:right;padding:2px 10px}.cmp td{padding:2px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.cmp td:first-child{text-align:left;padding-left:0}.okc{color:var(--lam);font-weight:700}.koc{color:var(--tur);font-weight:700}
+.col{display:grid;gap:16px;align-content:start}
+section.box{border:1px solid var(--line);border-radius:6px;padding:12px 16px}
+section.box h2{margin:0 0 10px;font-size:20px;line-height:1.2}
+.chb{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--zone);cursor:zoom-in;color:var(--ink);font:inherit;text-align:left}
+.extc{display:flex;flex-direction:column}
+.chb{flex:1;display:flex;align-items:center}
+.chb svg{display:block;width:100%;height:auto}
+.chb text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+.chb .m{fill:var(--mute)}
+.hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+.fig{position:relative;min-height:240px;background:var(--zone);border:1px solid var(--line);border-radius:6px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.read{background:var(--zone);border:1px solid var(--line);border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.read .lab{color:var(--mute);font-size:14px}
+.big{font-size:clamp(30px,3.6vw,42px);font-weight:600;line-height:1;white-space:nowrap}
+.reg{font-weight:700;font-size:20px;padding:6px 10px;border-radius:4px;color:#fff;align-self:flex-start}
+.calc{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.scale{position:relative;height:56px;margin-top:4px}
+.bar{position:absolute;left:0;right:0;top:8px;height:14px;border-radius:3px;overflow:hidden;display:flex}
+.bar span{height:100%}
+.mk{position:absolute;top:0;width:3px;height:30px;background:var(--ink);transform:translateX(-1px);transition:left .25s}
+.ticks{position:absolute;top:26px;left:0;right:0;font-size:13px;color:var(--mute)}
+.ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;margin:2px 0}
+.row label{font-weight:600}.row small{display:block;font-weight:400;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--cob)}
+.num{display:flex;align-items:center;gap:4px}
+.num input{width:100%;font:16px Inter,system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-align:right}
+.num input:disabled{opacity:.75}
+.num span{font-size:13px;color:var(--mute);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:15px Inter,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chips button i{width:14px;height:14px;border-radius:50%;border:1px solid #8890a3;flex:none}
+.chips button[aria-pressed=true]{background:var(--cob);color:#fff;border-color:var(--cob)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--tra);outline-offset:2px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+.q{font-size:15px}
+.fiche{margin:12px 0 0;padding:10px 12px;border-left:4px solid var(--cob);background:var(--zone);border-radius:0 4px 4px 0;font-size:15px}
+.fiche dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}
+.fiche dt{color:var(--mute)}.fiche dd{margin:0;font-weight:600}
+.verdict p{margin:6px 0}
+.tag{display:inline-block;font-weight:700;padding:1px 8px;border-radius:4px;color:#fff;white-space:nowrap}
+dialog{border:0;border-radius:8px;padding:0;width:min(1180px,96vw);max-height:94vh;color-scheme:light;background:#fff;color:#10131c}
+dialog::backdrop{background:rgba(10,13,24,.6)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:var(--cob);color:#fff}
+.dhead h2{margin:0;font-size:20px}
+.dhead button{min-height:44px;padding:6px 14px;border:1px solid #fff;border-radius:4px;background:transparent;color:#fff;font:15px Inter,system-ui,sans-serif;cursor:pointer}
+#det{--ink:#10131c;--mute:#555c70;--pipe:#7c8597;overflow:auto}
+#det svg{display:block;width:100%;min-width:760px}
+#det svg text{font-family:Inter,system-ui,sans-serif;font-size:15px;fill:var(--ink)}
+#det .m{fill:var(--mute);font-size:13px}
+#det .b{font-weight:700}
+#det .pipe{fill:none;stroke:var(--pipe);stroke-width:12;stroke-linejoin:round}
+#det .prod{fill:none;stroke:var(--fluid);stroke-width:7;stroke-linejoin:round}
+#det .sig{fill:none;stroke:var(--cob);stroke-width:2;stroke-dasharray:6 4}
+#det .lead{fill:none;stroke:var(--mute);stroke-width:1.2}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 110px}.row input[type=range]{grid-column:1/-1;grid-row:2}}
+@media(prefers-reduced-motion:reduce){.mk{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Le chambreur : que se passe-t-il dans le tube ?</h1>
+  <p>Un produit chauffé doit rester un temps minimal à la température de pasteurisation. Tout le produit y reste-t-il assez longtemps ?</p>
+</header>
+<main>
+  <div class="grid">
+    <div class="extc">
+      <button class="chb" id="openDet" aria-haspopup="dialog" aria-label="Chambreur en inox : cliquer pour ouvrir le schéma détaillé">
+        <svg id="ext" viewBox="0 14 780 374" aria-hidden="true"></svg>
+      </button>
+      <p class="hint">Cliquer sur le chambreur pour ouvrir le schéma détaillé (sonde, vanne de dérivation, isolant).</p>
+    </div>
+    <section class="box">
+      <h2>Le fluide</h2>
+      <div class="chips" id="fl"></div>
+      <div id="rows1" style="margin-top:6px"></div>
+      <h2 style="margin-top:10px">Le tube</h2>
+      <div id="rows2"></div>
+      <p class="note" style="margin-top:4px;font-size:13px">Lait, crème, tomate : un clic active la fiche procédé et ses réglages, modifiables ensuite.</p>
+    </section>
+    <div class="fig"><canvas id="cv" aria-label="Coupe longitudinale d'une portion de tube : paroi hachurée, ligne de marqueurs et profil de vitesse"></canvas></div>
+    <div class="col">
+      <div class="read" aria-live="polite">
+        <div class="rh"><span class="lab">Nombre de Reynolds</span><span class="formula">Re = ρ · v · D / η</span></div>
+        <div class="rh"><span class="big" id="re">0</span><span class="reg" id="reg">laminaire</span></div>
+        <div class="calc" id="calc"></div>
+        <div class="q" id="q"></div>
+        <div class="scale" aria-hidden="true">
+          <div class="bar"><span style="flex:0 0 55%;background:var(--lam)"></span><span style="flex:0 0 3%;background:var(--tra)"></span><span style="flex:1;background:var(--tur)"></span></div>
+          <div class="mk" id="mk"></div>
+          <div class="ticks"><span style="left:0%;transform:none">1</span><span style="left:33.3%">100</span><span style="left:55%">2000</span><span style="left:100%;transform:translateX(-100%)">10⁶</span></div>
+        </div>
+        <p class="note" style="margin:0;font-size:13px">ρ en kg/m³, v en m/s, D en m, η en Pa·s.</p>
+      </div>
+    </div>
+    <section class="box">
+      <h2>Fiches procédé</h2>
+      <div class="tabs" id="sit" role="tablist" aria-label="Fiches procédé"></div>
+      <div class="tabp" id="fiche" role="tabpanel"></div>
+    </section>
+    <section class="box verdict" aria-live="polite">
+      <h2>Temps de séjour</h2>
+      <div id="ver"></div>
+    </section>
+  </div>
+  <p class="note" style="margin:0">L'animation est ralentie et le dessin de la coupe n'est pas à l'échelle. Valeurs des fiches : ordres de grandeur courants.</p>
+</main>
+<dialog id="dlg" aria-labelledby="dlgt">
+  <div class="dhead"><h2 id="dlgt">Le chambreur dans l'installation</h2><button id="closeDet">Fermer</button></div>
+  <div id="det">
+<svg id="detsvg" viewBox="0 0 1420 700" role="img" aria-label="Schéma du chambreur : arrivée du produit chaud, serpentin calorifugé en pente montante, sonde de température et vanne de dérivation en sortie">
+<defs>
+ <marker id="ar" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" viewBox="0 0 10 10" refX="5" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4356"/></marker>
+ <marker id="arc" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1240e0"/></marker>
+ <pattern id="hat" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#eadfb8"/><line x1="0" y1="0" x2="0" y2="8" stroke="#c9b886" stroke-width="2"/></pattern>
+</defs>
+
+<!-- échangeur à plaques -->
+<rect x="20" y="150" width="130" height="350" rx="6" fill="#e9edf6" stroke="#3b4356" stroke-width="2"/>
+<g stroke="#9aa3b5" stroke-width="2">
+ <line x1="40" y1="165" x2="40" y2="485"/><line x1="55" y1="165" x2="55" y2="485"/><line x1="70" y1="165" x2="70" y2="485"/><line x1="100" y1="165" x2="100" y2="485"/><line x1="115" y1="165" x2="115" y2="485"/><line x1="130" y1="165" x2="130" y2="485"/>
+</g>
+<rect x="28" y="285" width="114" height="78" rx="4" fill="#fff" stroke="#3b4356"/>
+<text x="85" y="306" text-anchor="middle" class="b">Pasteurisateur</text>
+<text x="85" y="326" text-anchor="middle" class="m">échangeur</text>
+<text x="85" y="343" text-anchor="middle" class="m">à plaques</text>
+
+<!-- tuyauteries nues -->
+<path class="pipe" d="M150 470 L232 470"/><path class="prod" d="M150 470 L232 470" marker-end="url(#ar)"/>
+<path class="pipe" d="M800 130 L1118 130"/><path class="prod" d="M800 130 L1118 130"/>
+<path class="pipe" d="M1130 118 L1130 50 L85 50 L85 150"/><path class="prod" d="M1130 118 L1130 50 L85 50 L85 150"/>
+<path class="pipe" d="M1130 142 L1130 572"/><path class="prod" d="M1130 142 L1130 572"/>
+<path class="pipe" d="M1072 645 L85 645 L85 500"/><path class="prod" d="M1072 645 L85 645 L85 500"/>
+<g fill="#3b4356"><path d="M600 44 l-12 6 l12 6z"/><path d="M1124 300 l6 12 l6 -12z"/><path d="M600 639 l-12 6 l12 6z"/><path d="M79 560 l6 -12 l6 12z"/><path d="M960 124 l12 6 l-12 6z"/></g>
+
+<!-- serpentin calorifugé -->
+<g stroke="#c4cad6" stroke-width="6"><line x1="330" y1="120" x2="330" y2="495"/><line x1="515" y1="120" x2="515" y2="495"/><line x1="700" y1="120" x2="700" y2="495"/></g>
+<g fill="none"><path d="M230 470 L800 458 A35 35 0 0 0 800 388 L230 376 A35 35 0 0 1 230 306 L800 294 A35 35 0 0 0 800 224 L230 212 A35 35 0 0 1 230 142 L800 130" stroke="#7d8698" stroke-width="40"/>
+<path d="M230 470 L800 458 A35 35 0 0 0 800 388 L230 376 A35 35 0 0 1 230 306 L800 294 A35 35 0 0 0 800 224 L230 212 A35 35 0 0 1 230 142 L800 130" stroke="#dde1e9" stroke-width="35"/>
+<path d="M230 470 L800 458 A35 35 0 0 0 800 388 L230 376 A35 35 0 0 1 230 306 L800 294 A35 35 0 0 0 800 224 L230 212 A35 35 0 0 1 230 142 L800 130" stroke="#aab2c2" stroke-width="35" stroke-dasharray="3 57"/></g>
+<g fill="#5c6477"><path d="M430 466 l-14 -7 v14z"/><path d="M420 372 l14 -7 v14z"/><path d="M430 302 l-14 -7 v14z"/><path d="M420 208 l14 -7 v14z"/></g>
+
+<!-- fenêtre de coupe + loupe -->
+<g>
+ <path d="M565 135 L675 132.7" stroke="#fff" stroke-width="38"/>
+ <path d="M565 135 L675 132.7" stroke="#7c8597" stroke-width="20"/>
+ <path d="M565 135 L675 132.7" stroke="var(--fluid)" stroke-width="13"/>
+ <g stroke="#7d8698" stroke-width="2"><line x1="565" y1="116" x2="565" y2="154"/><line x1="675" y1="114" x2="675" y2="152"/></g>
+ <circle cx="620" cy="134" r="52" fill="none" stroke="var(--cob)" stroke-width="5"/>
+ <line x1="657" y1="97" x2="690" y2="68" stroke="var(--cob)" stroke-width="9" stroke-linecap="round"/>
+</g>
+
+<!-- sonde, vanne, régulateur -->
+<line x1="1050" y1="130" x2="1050" y2="174" stroke="#3b4356" stroke-width="4"/>
+<circle cx="1050" cy="190" r="17" fill="#fff" stroke="#3b4356" stroke-width="2.5"/><text x="1050" y="195" text-anchor="middle" class="b" style="font-size:13px">TT</text>
+<g stroke="#3b4356" stroke-width="2.5" fill="#fff"><path d="M1110 118 L1130 130 L1110 142 z"/><path d="M1118 110 L1130 130 L1142 110 z"/><path d="M1118 150 L1130 130 L1142 150 z"/></g>
+<rect x="1158" y="116" width="30" height="28" fill="#fff" stroke="#3b4356" stroke-width="2.5"/><text x="1173" y="135" text-anchor="middle" class="b" style="font-size:13px">M</text>
+<line x1="1142" y1="130" x2="1158" y2="130" stroke="#3b4356" stroke-width="2.5"/>
+<rect x="1160" y="245" width="250" height="64" rx="5" fill="#eef2ff" stroke="var(--cob)" stroke-width="2"/>
+<text x="1172" y="270" class="b">Régulateur-enregistreur</text>
+<text x="1172" y="294" class="m">si T &lt; 72 °C : vanne en dérivation</text>
+<path class="sig" d="M1050 207 L1050 262 L1160 262"/>
+<path class="sig" d="M1290 245 L1290 130 L1188 130" marker-end="url(#arc)"/>
+
+<!-- bac de lancement, pompe -->
+<path d="M1072 575 L1190 575 L1190 668 Q1131 684 1072 668 Z" fill="#e9edf6" stroke="#3b4356" stroke-width="2.5"/>
+<text x="1205" y="615" class="b">Bac de lancement</text>
+<text x="1205" y="636" class="m">(lait cru)</text>
+<circle cx="85" cy="608" r="24" fill="#fff" stroke="#3b4356" stroke-width="2.5"/>
+<g fill="#3b4356"><circle cx="77" cy="608" r="7"/><circle cx="93" cy="608" r="7"/></g>
+
+<!-- coupe du tube -->
+<rect x="1180" y="345" width="235" height="200" rx="6" fill="#fff" stroke="#d5dbef"/>
+<text x="1192" y="368" class="b">Coupe du tube</text>
+<circle cx="1250" cy="455" r="62" fill="#9aa3b5"/>
+<circle cx="1250" cy="455" r="59" fill="url(#hat)"/>
+<circle cx="1250" cy="455" r="34" fill="#7c8597"/>
+<circle cx="1250" cy="455" r="28" fill="var(--fluid)" stroke="#5c6477"/>
+<line x1="1222" y1="455" x2="1278" y2="455" stroke="#3b4356" stroke-width="1.2" marker-end="url(#ar)" marker-start="url(#ar)"/><text x="1250" y="449" text-anchor="middle" class="m" style="font-size:12px">D</text>
+<g class="lead"><line x1="1262" y1="470" x2="1325" y2="400"/><line x1="1283" y1="447" x2="1325" y2="430"/><line x1="1290" y1="478" x2="1325" y2="465"/><line x1="1305" y1="490" x2="1325" y2="500"/></g>
+<text x="1328" y="404" style="font-size:13px">produit</text>
+<text x="1328" y="434" style="font-size:13px">paroi inox</text>
+<text x="1328" y="469" style="font-size:13px">isolant</text>
+<text x="1328" y="504" style="font-size:13px">tôle</text>
+<text x="1192" y="534" class="m" style="font-size:12px">D intérieur : 25 à 100 mm environ</text>
+
+<!-- légendes -->
+<text x="300" y="34" class="b">Vers l'échangeur : section de récupération, puis refroidissement à 4 °C</text>
+<text x="1120" y="92" text-anchor="end" class="m">débit normal (T ≥ 72 °C)</text>
+<text x="1200" y="84" class="b">Vanne de dérivation</text><text x="1200" y="102" class="m">à 3 voies, motorisée (M)</text>
+<text x="1025" y="186" text-anchor="end" class="b">Sonde de température</text><text x="1025" y="204" text-anchor="end" class="m">en sortie du chambreur</text>
+<text x="1120" y="530" text-anchor="end" class="b">Dérivation si T &lt; 72 °C</text><text x="1120" y="549" text-anchor="end" class="m">le produit repart au bac</text>
+<text x="235" y="84" class="b">Tube inox calorifugé, non chauffé</text>
+<text x="235" y="102" class="m" style="font-size:12px">l'isolant limite les pertes : le produit reste à 72 °C</text>
+<text x="700" y="72" class="b" fill="#1240e0" style="fill:#1240e0">Zoom : ce que montre la simulation</text>
+<path d="M860 222 L872 222 L872 480 L860 480" class="lead" stroke-width="2"/>
+<text x="884" y="290" class="b">Serpentin de longueur L</text>
+<text x="884" y="312">le produit le plus rapide</text>
+<text x="884" y="332">doit y rester au moins 15 s</text>
+<text x="884" y="358" class="b">L ≥ v<tspan baseline-shift="sub" style="font-size:11px">max</tspan> × 15 s</text>
+<text x="160" y="505" class="b">Entrée : produit à 72 °C</text>
+<text x="160" y="524" class="m">sortie de la section de chauffage</text>
+<path d="M600 570 L800 570 L800 555 Z" fill="none" stroke="#3b4356" stroke-width="1.5"/>
+<text x="430" y="566" text-anchor="end" class="b">Pente montante ≥ 2 %</text>
+<text x="430" y="584" text-anchor="end" class="m">pas de poche d'air, vidange complète</text>
+<line x1="440" y1="566" x2="595" y2="566" class="lead" stroke-dasharray="3 3"/>
+<text x="120" y="610" class="b">Pompe volumétrique : impose le débit</text>
+<text x="120" y="628" class="m">placée en amont, aspire le lait cru du bac de lancement</text>
+<text x="45" y="690" class="m">Sens d'écoulement : flèches. Couleur du produit selon le fluide choisi dans le labo.</text>
+</svg>
+  </div>
+</dialog>
+<script>
+{
+const FL=[
+ {k:'lait',n:'Lait',r:1010,e:0.8,c:'#f5f2ea'},
+ {k:'creme',n:'Crème',r:990,e:8,c:'#f1e2b3'},
+ {k:'tomate',n:'Tomate',r:1080,e:500,c:'#b8322a',nn:1},
+ {k:'regl',n:'Fluide réglable',r:1000,e:10,c:'#8fb3d9'}];
+// fiches : produit, T (°C), durée (s), D (mm), débit (L/h)
+// fiches : produit, ρ (kg/m³), η (mPa·s), T (°C), durée (s), D (mm), débit (L/h). auto = activée par le bouton du fluide
+const SIT=[
+ {n:'Lait HTST',f:'lait',p:'Lait entier',r:1010,e:0.8,c:'#f5f2ea',T:72,t:15,D:48,Q:10000,x:'Pasteurisation haute température courte durée, conduite DN50.'},
+ {n:'Crème',f:'creme',p:'Crème 35 %',r:990,e:8,c:'#f1e2b3',T:85,t:15,D:35,Q:2000,x:'Produit gras donc plus visqueux : température plus haute.'},
+ {n:'Coulis de tomate',f:'tomate',p:'Coulis de tomate',r:1080,e:500,c:'#b8322a',T:90,t:60,D:48,Q:3000,x:'Fluide non newtonien : on donne une viscosité apparente.'},
+ {n:'Œuf liquide',f:'regl',p:'Œuf entier liquide',r:1035,e:6,c:'#f2c230',T:65,t:150,D:35,Q:1000,x:'Les protéines de l’œuf coagulent vite : température basse, durée longue.'},
+ {n:'Jus d’orange',f:'regl',p:'Jus d’orange',r:1045,e:1,c:'#f39c12',T:90,t:30,D:48,Q:8000,x:'Pasteurisation flash d’un jus peu visqueux.'},
+ {n:'Nettoyage en place',f:'regl',p:'Soude 1,5 %',r:1015,e:0.4,c:'#d6e6f2',T:75,t:0,D:48,Q:12000,x:'Pas de pasteurisation : on cherche la turbulence pour décoller les dépôts (au moins 1,5 m/s).'},
+ {n:'Milieu de culture',f:'regl',p:'Milieu de culture',r:940,e:0.22,c:'#d9b26a',T:140,t:60,D:25,Q:500,x:'Stérilisation en continu d’un milieu avant le fermenteur (lien avec le parcours BMB).'}];
+const P1=[['r','Masse volumique ρ','du fluide','kg/m³',2.7,3.4],['e','Viscosité η','du fluide','mPa·s',-1,5]];
+const P2=[['D','Diamètre D','intérieur du tube','mm',0.7,2.18],['v','Vitesse moyenne v','du produit','m/s',-2,0.7]];
+const S={r:1010,e:0.8,c:'#f5f2ea',T:72,t:15,D:48,v:1.54,fk:'lait',sk:0};
+const fmt=(x,d=3)=>{if(!isFinite(x))return'—';const a=Math.abs(x);
+ if(a!==0&&(a<1e-3||a>=1e6)){const p=Math.floor(Math.log10(a));const m=x/10**p;return m.toLocaleString('fr-FR',{maximumSignificantDigits:2})+'×10'+String(p).replace(/-/,'⁻').replace(/\d/g,c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c])}
+ return x.toLocaleString('fr-FR',{maximumSignificantDigits:d})};
+const $=id=>document.getElementById(id);
+const rowH=p=>`<div class="row"><label for="s_${p[0]}">${p[1]}<small>${p[2]}</small></label><input type="range" id="s_${p[0]}" min="0" max="1000" step="1"><div class="num"><input id="n_${p[0]}" inputmode="decimal" aria-label="${p[1]}"><span>${p[3]}</span></div></div>`;
+$('rows1').innerHTML=P1.map(rowH).join('');$('rows2').innerHTML=P2.map(rowH).join('');
+const P=[...P1,...P2];
+const toS=(p,x)=>Math.round((Math.log10(Math.max(x,1e-12))-p[4])/(p[5]-p[4])*1000);
+const frS=(p,s)=>10**(p[4]+(p[5]-p[4])*s/1000);
+$('fl').innerHTML=FL.map((f,i)=>`<button data-i="${i}" aria-pressed="false"><i style="background:${f.c}"></i>${f.n}</button>`).join('');
+$('sit').innerHTML=SIT.map((s,i)=>`<button role="tab" data-i="${i}" aria-selected="false" aria-controls="fiche">${s.n}</button>`).join('');
+const vOf=s=>+(s.Q/3.6e6/(Math.PI*(s.D/1000)**2/4)).toPrecision(3);
+const tt=x=>x>=120?fmt(x/60)+' min':fmt(x)+' s';
+function setFluid(f){S.r=f.r;S.e=f.e;S.c=f.c;S.fk=f.k}
+function applyFiche(i,force){const s=SIT[i];S.sk=i;S.T=s.T;S.t=s.t;
+ if(s.f!=='regl'||force){S.fk=s.f;S.r=s.r;S.e=s.e;S.c=s.c;S.D=s.D;S.v=vOf(s)}else{S.fk='regl';S.c=s.c}
+ sync()}
+function showFiche(){const s=SIT[S.sk],v=vOf(s),auto=s.f!=='regl';
+ const ok=(a,b)=>Math.abs(a-b)/b<=0.015;
+ const L=[['Masse volumique ρ',s.r,S.r,'kg/m³'],['Viscosité η',s.e,S.e,'mPa·s'],['Diamètre D',s.D,S.D,'mm'],['Vitesse v',v,S.v,'m/s']];
+ const good=L.every(l=>ok(l[2],l[1]))&&(auto?S.fk===s.f:S.fk==='regl');
+ $('fiche').innerHTML=`<dl><dt>Produit</dt><dd>${s.p}</dd><dt>Traitement</dt><dd>${fmt(s.T)} °C${s.t?' pendant '+tt(s.t):''}</dd><dt>Débit</dt><dd>${s.Q.toLocaleString('fr-FR')} L/h</dd></dl>${s.x}
+ <p style="margin:8px 0 4px">${auto?'Réglages de la fiche (appliqués avec le bouton du fluide) :':'<strong>À régler par l’utilisateur</strong> avec « Fluide réglable » et les curseurs :'}</p>
+ <table class="cmp"><tr><th></th><th>fiche</th><th>actuel</th><th></th></tr>${L.map(l=>`<tr><td>${l[0]}</td><td>${fmt(l[1],4)} ${l[3]}</td><td>${fmt(l[2],4)}</td><td class="${ok(l[2],l[1])?'okc':'koc'}">${ok(l[2],l[1])?'✓':'✗'}</td></tr>`).join('')}</table>`+
+ (good?'':`<button id="reset">${auto?'Revenir aux réglages de la fiche':'Appliquer la fiche (correction)'}</button>`)}
+$('fl').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const f=FL[b.dataset.i];
+ if(f.k==='regl'){S.fk='regl';sync()}else applyFiche(SIT.findIndex(s=>s.f===f.k))});
+$('sit').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)applyFiche(+b.dataset.i)});
+$('sit').addEventListener('keydown',ev=>{if(ev.key!=='ArrowRight'&&ev.key!=='ArrowLeft')return;const n=(S.sk+(ev.key==='ArrowRight'?1:SIT.length-1))%SIT.length;applyFiche(n);$('sit').children[n].focus()});
+$('fiche').addEventListener('click',ev=>{if(ev.target.id==='reset')applyFiche(S.sk,true)});
+P.forEach(p=>{const sl=$('s_'+p[0]),nu=$('n_'+p[0]);
+ sl.addEventListener('input',()=>{S[p[0]]=+frS(p,+sl.value).toPrecision(3);sync(p[0])});
+ nu.addEventListener('change',()=>{const x=parseFloat(nu.value.replace(/\s/g,'').replace(',','.'));if(x>0)S[p[0]]=x;sync()})});
+$('openDet').addEventListener('click',()=>{const d=$('dlg');if(d.showModal)d.showModal();else d.setAttribute('open','')});
+$('closeDet').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('click',ev=>{if(ev.target===$('dlg'))$('dlg').close()});
+// vue extérieure en inox
+function drawExt(){
+ const x0=150,x1=610,r=14,ys=[312,258,204,150,96];let g='';
+ g+=`<defs><linearGradient id="gH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6d7482"/><stop offset=".28" stop-color="#f4f6f9"/><stop offset=".45" stop-color="#c3c8d1"/><stop offset=".85" stop-color="#8a909c"/><stop offset="1" stop-color="#555b67"/></linearGradient>
+ <linearGradient id="gV" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d7482"/><stop offset=".3" stop-color="#eef0f4"/><stop offset="1" stop-color="#6d7482"/></linearGradient>
+ <radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3b4356"/></marker></defs>`;
+ g+=`<ellipse cx="380" cy="372" rx="300" ry="16" fill="url(#sh)"/>`;
+ [230,530].forEach(x=>{g+=`<rect x="${x-5}" y="70" width="10" height="296" fill="url(#gV)"/><rect x="${x-26}" y="362" width="52" height="8" rx="2" fill="#7d8494"/>`});
+ g+=`<rect x="200" y="66" width="360" height="8" rx="2" fill="url(#gH)" opacity=".8"/>`;
+ const bend=(cx,cy,side)=>{const Ro=27+r,Ri=27-r,id='b'+cx+cy;const s=side>0?1:0;
+  return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${Ro}"><stop offset="${Ri/Ro}" stop-color="#6d7482"/><stop offset="${(Ri+r*.55)/Ro}" stop-color="#f4f6f9"/><stop offset="${(Ri+r*.9)/Ro}" stop-color="#c3c8d1"/><stop offset="1" stop-color="#555b67"/></radialGradient>
+  <path d="M${cx} ${cy-Ro} A${Ro} ${Ro} 0 0 ${s} ${cx} ${cy+Ro} L${cx} ${cy+Ri} A${Ri} ${Ri} 0 0 ${1-s} ${cx} ${cy-Ri} Z" fill="url(#${id})"/>`};
+ g+=bend(x1,285,1)+bend(x0,231,-1)+bend(x1,177,1)+bend(x0,123,-1);
+ ys.forEach(y=>{g+=`<rect x="${x0}" y="${y-r}" width="${x1-x0}" height="${2*r}" fill="url(#gH)"/>`;
+  [x0+2,x1-6].forEach(x=>g+=`<rect x="${x}" y="${y-r-4}" width="4" height="${2*r+8}" rx="1" fill="url(#gV)"/>`)});
+ // entrée / sortie
+ g+=`<rect x="70" y="${ys[0]-r}" width="${x0-70}" height="${2*r}" fill="url(#gH)"/><rect x="${x1}" y="${ys[4]-r}" width="90" height="${2*r}" fill="url(#gH)"/>`;
+ const arr=(x,y)=>`<path d="M${x} ${y-9} h30 v-10 l24 19 l-24 19 v-10 h-30 z" fill="${S.c}" stroke="#3b4356" stroke-width="1.5"/>`;
+ g+=arr(12,ys[0])+arr(706,ys[4]);
+ g+=`<text x="12" y="${ys[0]+44}" style="font-size:15px;font-weight:700">Sortie pasteurisateur</text><text x="12" y="${ys[0]+70}" style="font-size:24px;font-weight:700;font-family:'Space Grotesk',Inter,sans-serif">${S.T.toLocaleString('fr-FR',{minimumFractionDigits:1})} °C</text>`;
+ g+=`<text x="768" y="${ys[4]-44}" text-anchor="end" style="font-size:15px;font-weight:700">Vers l’échangeur</text><text x="768" y="${ys[4]-26}" text-anchor="end" class="m" style="font-size:13px">refroidissement</text>`;
+ // portion observée
+ g+=`<rect x="340" y="${ys[2]-r-7}" width="90" height="${2*r+14}" rx="4" fill="none" stroke="var(--cobt)" stroke-width="3" stroke-dasharray="7 4"/><text x="385" y="${ys[2]+r+24}" text-anchor="middle" style="font-size:13px;font-weight:700;fill:var(--cobt)">portion vue en coupe</text>`;
+ g+=`<text x="380" y="30" text-anchor="middle" style="font-size:15px;font-weight:700">Chambreur : tube inox calorifugé, en serpentin</text>`;
+ $('ext').innerHTML=g}
+// profil : mélange laminaire / turbulent (loi en puissance 1/7)
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+function prof(y,f){const lam=1-y*y,tur=1.12*Math.pow(Math.max(0,1-Math.abs(y)),1/7);return lam*(1-f)+tur*f}
+function ratio(f){let m=0;const n=400;for(let i=0;i<n;i++){const y=(i+.5)/n;m+=prof(y,f)*y*2/n}return prof(0,f)/m}
+let Re=0,F=0;
+const regC=()=>Re<2000?['laminaire','var(--lam)']:Re<3000?['transition','var(--tra)']:['turbulent','var(--tur)'];
+function sync(skip){
+ const regl=S.fk==='regl';
+ P.forEach(p=>{if(p[0]!==skip)$('s_'+p[0]).value=toS(p,S[p[0]]);$('n_'+p[0]).value=fmt(S[p[0]],4)});
+ P1.forEach(p=>{$('s_'+p[0]).disabled=!regl;$('n_'+p[0]).disabled=!regl});
+ document.documentElement.style.setProperty('--fluid',S.c);
+ Re=S.r*S.v*(S.D/1000)/(S.e/1000);F=sm(2000,4500,Re);
+ $('re').textContent=fmt(Re,2);
+ const [t,c]=regC();$('reg').textContent=t;$('reg').style.background=c;
+ $('calc').textContent=`Re = ${fmt(S.r,4)} × ${fmt(S.v)} × ${fmt(S.D/1000)} / ${fmt(S.e/1000)}`;
+ const Q=S.v*Math.PI*(S.D/1000)**2/4;
+ const k=ratio(F);
+ $('q').innerHTML=`Débit Q = S·v ≈ ${fmt(Q*3.6e6)} L/h<br>Vitesse au centre ≈ ${fmt(k,3)} × v = ${fmt(k*S.v)} m/s`;
+ $('mk').style.left=Math.min(100,Math.max(0,Math.log10(Math.max(Re,1))/6*100))+'%';
+ const f=FL.find(x=>x.k===S.fk);
+ let h='';
+ if(f&&f.nn)h+=`<p class="note" style="margin:0 0 6px">Coulis : fluide non newtonien, la viscosité donnée est une viscosité apparente.</p>`;
+ if(!S.t){h+=`<p>Cette fiche ne demande pas de durée de chambrage. ${Re>=3000?'<span class="tag" style="background:var(--lam)">objectif atteint</span> : écoulement turbulent, le brassage près de la paroi décolle les dépôts.':'<span class="tag" style="background:var(--tur)">pas assez turbulent</span> : il faut augmenter la vitesse.'}</p>`}
+ else{const t=S.t,L1=S.v*t,L2=k*S.v*t,tmin=t/k,ok=tmin>=t*0.995;
+  h+=`<p>Fiche « ${SIT[S.sk].n} » : <strong>${tt(t)} à ${fmt(S.T)} °C</strong>, régime <span class="tag" style="background:${regC()[1]}">${regC()[0]}</span>. Le produit au centre va ${fmt(k,3)} fois plus vite que la moyenne.</p>
+  <p><strong>Tube calculé sur la vitesse moyenne</strong> (L = v × t = ${fmt(L1)} m) : au centre, le produit ne reste que <strong>${tt(tmin)}</strong>. <span class="tag" style="background:${ok?'var(--lam)':'var(--tur)'}">${ok?'pasteurisé':'sous-pasteurisé'}</span></p>
+  <p><strong>Tube calculé sur la vitesse au centre</strong> (L = v<sub>max</sub> × t = ${fmt(L2)} m) : tout le produit reste au moins ${tt(t)}.</p>`}
+ $('ver').innerHTML=h;
+ $('fl').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',FL[b.dataset.i].k===S.fk));
+ $('sit').querySelectorAll('button').forEach(b=>{const on=+b.dataset.i===S.sk;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});
+ showFiche();drawExt()}
+// vue en coupe animée
+const cv=$('cv'),ctx=cv.getContext('2d');let W=0,H=0;
+const ro=new ResizeObserver(()=>{const dpr=window.devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)});ro.observe(cv);
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mark=[],tm=0,lastMark=-9;
+const lum=h=>{const n=parseInt(h.slice(1),16);return(0.299*(n>>16)+0.587*(n>>8&255)+0.114*(n&255))/255};
+function hatch(x,y,w,h){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#c3c8d1';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#59606e';ctx.lineWidth=1.2;ctx.beginPath();for(let i=-h;i<w;i+=9){ctx.moveTo(x+i,y+h);ctx.lineTo(x+i+h,y)}ctx.stroke();ctx.restore();ctx.strokeStyle='#3b4356';ctx.lineWidth=1.5;ctx.strokeRect(x,y,w,h)}
+function step(dt){
+ tm+=dt;const ink=getComputedStyle(document.body).color;
+ const wall=Math.max(10,H*.045),top=H*0.17,bot=H*0.80,R=(bot-top)/2,cy=(top+bot)/2,x0=24,x1=W-70,L=x1-x0,U=L/3.2;
+ if(tm-lastMark>1.1){lastMark=tm;for(let i=0;i<=28;i++)mark.push({x:0,y:-0.96+i*1.92/28,ph:Math.random()*6.3})}
+ mark.forEach(p=>{p.x+=prof(p.y,F)*U*dt/L;
+  if(F>0){p.y+=F*((Math.random()-.5)*16+2.2*Math.sin(11*p.x-5*tm+p.ph))*dt*(0.4+0.6*Math.min(1,p.x*6));if(p.y>0.97)p.y=1.94-p.y;if(p.y<-0.97)p.y=-1.94-p.y}});
+ mark=mark.filter(p=>p.x<1);
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle=S.c;ctx.fillRect(x0,top,L,bot-top);
+ hatch(x0,top-wall,L,wall);hatch(x0,bot,L,wall);
+ // axe
+ ctx.strokeStyle='#3b4356';ctx.lineWidth=1;ctx.setLineDash([18,4,3,4]);ctx.beginPath();ctx.moveTo(x0-10,cy);ctx.lineTo(x1+10,cy);ctx.stroke();ctx.setLineDash([]);
+ // cote D
+ const dx=x1+30;ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x1+4,top);ctx.lineTo(dx+8,top);ctx.moveTo(x1+4,bot);ctx.lineTo(dx+8,bot);ctx.moveTo(dx,top);ctx.lineTo(dx,bot);ctx.stroke();
+ [[top,1],[bot,-1]].forEach(([y,s])=>{ctx.beginPath();ctx.moveTo(dx,y);ctx.lineTo(dx-4,y+8*s);ctx.lineTo(dx+4,y+8*s);ctx.fill()});
+ ctx.save();ctx.translate(dx+18,cy);ctx.rotate(-Math.PI/2);ctx.font='600 14px Inter,system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('D = '+fmt(S.D)+' mm',0,0);ctx.restore();
+ const dark=lum(S.c)<0.5,mc=dark?'#ffffff':'#10131c',pc=dark?'#ffe14d':'#1240e0';
+ // profil de vitesse
+ ctx.strokeStyle=pc;ctx.fillStyle=pc;ctx.lineWidth=2;const ax=x0+14,us=Math.min(90,L*.14);
+ ctx.beginPath();ctx.moveTo(ax,top);ctx.lineTo(ax,bot);ctx.stroke();
+ ctx.beginPath();for(let i=0;i<=40;i++){const y=-1+i/20,u=prof(y,F)/prof(0,F)*us;i?ctx.lineTo(ax+u,cy+y*R):ctx.moveTo(ax+u,cy+y*R)}ctx.stroke();
+ for(let i=-4;i<=4;i++){const y=i/4.6,u=prof(y,F)/prof(0,F)*us,yy=cy+y*R;ctx.beginPath();ctx.moveTo(ax,yy);ctx.lineTo(ax+u,yy);ctx.stroke();if(u>6){ctx.beginPath();ctx.moveTo(ax+u,yy);ctx.lineTo(ax+u-6,yy-3.5);ctx.lineTo(ax+u-6,yy+3.5);ctx.fill()}}
+ ctx.fillStyle=mc;mark.forEach(p=>{ctx.beginPath();ctx.arc(x0+p.x*L,cy+p.y*R,2.6,0,6.3);ctx.fill()});
+ ctx.font='13px Inter,system-ui,sans-serif';ctx.fillStyle=ink;ctx.textAlign='left';
+ ctx.fillText(W<560?'Coupe d’une portion du tube':'Coupe d’une portion du chambreur : paroi en inox (hachures), produit, ligne de marqueurs',x0,top-wall-10);
+ ctx.fillText('profil de vitesse',x0,bot+wall+20);
+}
+let prev=performance.now();
+function loop(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;if(W>0)step(reduce?0:dt);requestAnimationFrame(loop)}
+if(reduce){for(let i=0;i<120;i++){/* état figé : quelques lignes déjà avancées */tm+=.05;if(W>0)step(.05)}}
+sync();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

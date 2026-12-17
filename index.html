@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Labo de simulations — physique-chimie</title>
+<style>
+  :root { --bleu:#1f4e79; --fond:#f6f7f9; --bord:#d5d9e0; --texte:#222; --gris:#5b6270; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Open Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--fond); color: var(--texte); line-height: 1.45; }
+  header { background: var(--bleu); color: #fff; padding: 1.4rem 1rem; text-align: center; }
+  header h1 { margin: 0; font-size: 1.6rem; }
+  header p { margin: .3rem 0 0; opacity: .85; }
+  main { max-width: 900px; margin: 0 auto; padding: 1.2rem 1rem 2rem; }
+  .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+  a.carte { display: flex; flex-direction: column; text-decoration: none; color: inherit;
+            background: #fff; border: 1px solid var(--bord); border-left: 6px solid var(--bleu);
+            border-radius: 8px; padding: 1rem 1.1rem; transition: box-shadow .15s, transform .15s; }
+  a.carte:hover, a.carte:focus-visible { box-shadow: 0 4px 14px rgba(0,0,0,.12); transform: translateY(-2px); }
+  .niveau { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--bleu); }
+  .carte h2 { margin: .25rem 0 .4rem; font-size: 1.2rem; }
+  .carte p { margin: 0 0 .8rem; color: var(--gris); flex: 1; }
+  .ouvrir { font-weight: 600; color: var(--bleu); }
+  footer { text-align: center; color: var(--gris); font-size: .85rem; padding-bottom: 1.5rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Labo de simulations</h1>
+  <p>Physique-chimie — simulations utilisables sur ordinateur, tablette et téléphone</p>
+</header>
+<main>
+  <div class="cartes">
+    <a class="carte" href="fluides/">
+      <span class="niveau">Mécanique des fluides</span>
+      <h2>Le chambreur</h2>
+      <p>Que se passe-t-il dans le tube ? Nombre de Reynolds, régime d'écoulement et débit dans le chambreur d'un pasteurisateur (lait, crème, tomate…).</p>
+      <span class="ouvrir">Ouvrir la simulation →</span>
+    </a>
+    <a class="carte" href="regulation/">
+      <span class="niveau">Régulation — BTS MS</span>
+      <h2>Cuve de yaourt</h2>
+      <p>Régulation de température d'une cuve de fermentation : manuel, TOR, PID, perturbations et défauts.</p>
+      <span class="ouvrir">Ouvrir la simulation →</span>
+    </a>
+  </div>
+</main>
+<footer>Pour ajouter une simulation : un dossier avec son index.html, et une carte sur cette page.</footer>
+</body>
+</html>
